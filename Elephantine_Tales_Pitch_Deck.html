@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Elephantine Tales × EyeLevel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,500;1,400&family=Manrope:wght@300;400;500;600;700&display=swap');
+:root{
+  --stone:#F3EFE6; --stone2:#EAE3D3; --stone3:#DED4BC;
+  --char:#0F1C15; --char2:#182A20;
+  --gold:#B4924F; --goldL:#D8B876;
+  --ink:#1B1E1A; --mut:#6E6A5E; --mut2:#8C8778;
+  --line:rgba(27,30,26,.14); --lineD:rgba(243,239,230,.15);
+  --disp:'Fraunces','Optima','Georgia',serif;
+  --body:'Manrope','Helvetica Neue',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0B120D;overflow:hidden;font-family:var(--body)}
+
+#stage{position:absolute;inset:0}
+.cell{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+      pointer-events:none;opacity:0;transition:opacity .5s ease}
+.cell.active{opacity:1;pointer-events:auto;z-index:2}
+.slide{width:1280px;height:720px;flex:0 0 auto;position:relative;overflow:hidden;
+       transform:scale(var(--scale,1));background:var(--stone);color:var(--ink)}
+.slide.dk{background:var(--char);color:var(--stone)}
+.pad{position:absolute;inset:0;padding:62px 80px 76px;display:flex;flex-direction:column}
+
+.cover{background:#0B120D;color:var(--stone)}
+.cover .bg{position:absolute;inset:0;background-size:cover;background-position:center 60%}
+.cover .scrim{position:absolute;inset:0;
+  background:linear-gradient(100deg,rgba(10,16,12,.94) 0%,rgba(10,16,12,.84) 40%,rgba(10,16,12,.46) 70%,rgba(10,16,12,.30) 100%)}
+.cover .pad{z-index:2}
+.cover h1{color:var(--stone)}
+.cover .lede{color:rgba(243,239,230,.72)}
+.cover .hair{background:var(--goldL);opacity:.55}
+
+.anim{opacity:0;transform:translateY(16px)}
+.cell.active .anim{animation:rise .7s cubic-bezier(.19,.72,.28,1) both;animation-delay:calc(var(--d,0)*95ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+.kick{font:400 10px var(--body);letter-spacing:.42em;text-transform:uppercase;color:var(--mut)}
+.dk .kick{color:var(--goldL)}
+h1{font:400 58px/1.1 var(--disp);letter-spacing:.02em}
+h2{font:400 38px/1.18 var(--disp);letter-spacing:.015em}
+h3{font:500 15px var(--body);letter-spacing:.01em}
+.lede{font:300 15.5px/1.68 var(--body);letter-spacing:.01em;color:var(--mut)}
+.dk .lede{color:rgba(243,239,230,.62)}
+.hair{height:1px;background:currentColor;opacity:.18}
+.foot{position:absolute;left:80px;right:80px;bottom:28px;display:flex;justify-content:space-between;
+      font:400 9.5px var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--mut2)}
+.dk .foot{color:rgba(243,239,230,.34)}
+
+.seclab{font:500 9.5px var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);
+        display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.seclab::after{content:'';flex:1;height:1px;background:var(--line)}
+.dk .seclab::after{background:var(--lineD)}
+
+.panel{background:var(--stone2);border:1px solid var(--line);padding:22px 24px}
+.dk .panel{background:var(--char2);border-color:var(--lineD)}
+.panel h3{color:var(--ink);margin-bottom:8px}
+.dk .panel h3{color:var(--stone)}
+.panel p{font:300 12.5px/1.55 var(--body);color:var(--mut)}
+.dk .panel p{color:rgba(243,239,230,.6)}
+
+.num{font:400 13px var(--body);letter-spacing:.14em;color:var(--gold);flex:0 0 auto}
+.statv{font:300 42px var(--disp);letter-spacing:.005em;color:var(--ink);line-height:1}
+.dk .statv{color:var(--stone)}
+.statl{font:500 9.5px var(--body);letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-top:9px}
+.stats{font:300 11.5px/1.5 var(--body);color:var(--mut);margin-top:6px}
+.dk .stats{color:rgba(243,239,230,.55)}
+
+.blk{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:30px}
+.blk.two{grid-template-columns:repeat(2,1fr)}
+.blk.four{grid-template-columns:repeat(4,1fr);gap:22px}
+.blk .b{border-top:1px solid var(--line);padding-top:16px}
+.dk .blk .b{border-top-color:var(--lineD)}
+.blk .bn{font:400 11px var(--body);letter-spacing:.2em;color:var(--gold)}
+.blk .bt{font:400 21px/1.28 var(--disp);letter-spacing:.01em;margin:9px 0 8px}
+.blk .bd{font:300 12.5px/1.55 var(--body);color:var(--mut)}
+.dk .blk .bd{color:rgba(243,239,230,.58)}
+
+.lst .li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.dk .lst .li{border-bottom-color:var(--lineD)}
+.lst .li:last-child{border-bottom:0}
+.lst .li i{font-style:normal;font:400 10px var(--body);letter-spacing:.14em;color:var(--gold);flex:0 0 22px;padding-top:3px}
+.lst .li span{font:400 13px/1.45 var(--body)}
+.lst .li span em{font-style:normal;display:block;font-weight:300;font-size:11.5px;color:var(--mut);margin-top:2px}
+.dk .lst .li span em{color:rgba(243,239,230,.55)}
+
+table.cmp{border-collapse:collapse;width:100%;font:300 13px var(--body);margin-top:18px}
+table.cmp th{font:500 9px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);
+     text-align:left;padding:0 14px 9px;border-bottom:1px solid var(--line)}
+table.cmp th:first-child{padding-left:0}
+table.cmp td{padding:11px 14px;border-bottom:1px solid rgba(27,30,26,.08);color:var(--ink)}
+table.cmp td:first-child{padding-left:0;color:var(--mut);font-weight:500}
+table.cmp tr:last-child td{border-bottom:0}
+table.cmp td.hi{font-weight:500;color:var(--ink)}
+
+.disc{border:1.5px solid var(--gold);background:rgba(180,146,79,.08);
+      padding:13px 20px;display:flex;gap:16px;align-items:flex-start;margin-top:16px}
+.disc .dl{font:500 9.5px var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--gold);
+          flex:0 0 auto;padding-top:2px;white-space:nowrap}
+.disc .dt{font:400 12px/1.5 var(--body);color:var(--ink)}
+.dk .disc .dt{color:var(--stone)}
+.disc .dt b{font-weight:500}
+
+.ph{border:1px dashed var(--gold);background:rgba(180,146,79,.06);display:flex;flex-direction:column;
+    align-items:flex-start;justify-content:center;gap:5px;padding:16px 18px}
+.dk .ph{background:rgba(216,184,118,.07)}
+.ph b{font:500 11px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.ph span{font:300 11.5px/1.5 var(--body);color:var(--mut)}
+.dk .ph span{color:rgba(243,239,230,.6)}
+
+.src{font:300 9.5px var(--body);color:var(--mut2);letter-spacing:.02em;margin-top:auto;padding-top:10px}
+.dk .src{color:rgba(243,239,230,.35)}
+
+.grain{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.16}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:24px}
+.imgcard{position:relative;border-radius:2px;overflow:hidden;background-size:cover;background-position:center;
+  aspect-ratio:16/10;box-shadow:0 18px 40px rgba(11,18,13,.28)}
+.imgcard .lab{position:absolute;left:0;right:0;bottom:0;padding:14px 16px;
+  background:linear-gradient(transparent,rgba(10,16,12,.82));color:#F3EFE6;
+  font:500 10.5px var(--body);letter-spacing:.1em;text-transform:uppercase}
+
+.hero-stat{font:400 96px var(--disp);color:var(--goldL);line-height:1}
+
+#progress{position:fixed;top:0;left:0;height:2px;background:var(--gold);z-index:90;transition:width .35s}
+#hud{position:fixed;right:24px;bottom:20px;z-index:90;display:flex;gap:9px;align-items:center}
+#hud .btn{background:rgba(243,239,230,.09);border:1px solid rgba(243,239,230,.18);color:var(--stone);
+          font:400 13px var(--body);padding:8px 13px;cursor:pointer;transition:.2s}
+#hud .btn:hover{background:rgba(243,239,230,.2)}
+#counter{font:400 11px var(--body);letter-spacing:.16em;color:rgba(243,239,230,.6);cursor:pointer;padding:8px 4px}
+#hint{position:fixed;left:24px;bottom:20px;z-index:90;font:300 10px var(--body);letter-spacing:.14em;
+      text-transform:uppercase;color:rgba(243,239,230,.32)}
+
+body.ov #stage{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,296px);gap:20px;
+  justify-content:center;align-content:start;padding:40px 20px 60px}
+body.ov .cell{position:static;display:block;opacity:1;pointer-events:auto;width:296px;height:166px;
+  cursor:pointer;overflow:hidden;outline:1px solid transparent;transition:outline-color .2s}
+body.ov .cell:hover{outline-color:var(--gold)}
+body.ov .cell.active{outline-color:var(--goldL)}
+body.ov .slide{transform:scale(.23125);transform-origin:top left}
+body.ov .cell .anim{opacity:1;transform:none;animation:none}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="stage"></div>
+<div id="hud">
+  <span id="counter">1 / 16</span>
+  <button class="btn" id="bPrev">←</button>
+  <button class="btn" id="bNext">→</button>
+  <button class="btn" id="bGrid">▦</button>
+  <button class="btn" id="bFull">⛶</button>
+</div>
+<div id="hint">← → move · Esc overview</div>
+
+<template id="slides">
+
+<!-- 1 · COVER -->
+<section class="slide cover">
+  <div class="bg" style="background-image:url('hero1.jpg')"></div>
+  <div class="scrim"></div>
+  <div class="pad">
+    <div class="kick anim" style="--d:0">EyeLevel Growth Studio</div>
+    <div style="margin:auto 0">
+      <h1 class="anim" style="--d:1">Elephantine Tales</h1>
+      <div class="hair anim" style="--d:2;width:170px;margin:30px 0 24px"></div>
+      <div class="lede anim" style="--d:3;max-width:50ch;font-size:17px">Phase Two. A digital go-to-market built only for the people who could actually buy it.</div>
+    </div>
+    <div class="anim" style="--d:4;display:flex;gap:70px;font:300 10.5px var(--body);letter-spacing:.16em;
+         text-transform:uppercase;color:rgba(243,239,230,.5);line-height:2.3">
+      <div>Prepared for<br><span style="color:var(--stone);font-weight:500">Elephantine Tales</span></div>
+      <div>Introduced by<br><span style="color:var(--stone);font-weight:500">Vyoma</span></div>
+      <div>Presented by<br><span style="color:var(--stone);font-weight:500">Akmal Rahman</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · THE BRIEF, CONFIRMED -->
+<section class="slide dk">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">What you told us</div>
+    <div style="margin:auto 0">
+      <h2 class="anim" style="--d:1;max-width:23ch">250-plus acres past Oddanchatram. Thirty-nine plots left. Buyers who already sit on the boards you're targeting.</h2>
+      <div class="lede anim" style="--d:2;margin-top:22px;font-size:16px;max-width:66ch;color:rgba(243,239,230,.72)">
+        That's the brief as it stands. Ultra-premium, C-suite only, LinkedIn as the channel you already trust — and open to whatever else earns its place alongside it. Here's how we'd take it to market.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>02</span></div>
+</section>
+
+<!-- 3 · THE OPPORTUNITY -->
+<section class="slide">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">Why now</div>
+    <h2 class="anim" style="--d:1;margin-top:14px;max-width:26ch">India's luxury second-home market isn't a story anymore. It's a number.</h2>
+
+    <div class="anim blk" style="--d:2">
+      <div class="b">
+        <div class="statv">~$3B</div>
+        <div class="statl">Market size, growing ~20%/yr</div>
+        <div class="stats">India's luxury second-home segment</div>
+      </div>
+      <div class="b">
+        <div class="statv">75%</div>
+        <div class="statl">Of ultra-HNIs</div>
+        <div class="stats">Already own or intend to buy a second home</div>
+      </div>
+      <div class="b">
+        <div class="statv">850K → 1.65M</div>
+        <div class="statl">India HNI population, 2024 → 2027</div>
+        <div class="stats">Near-doubling in three years</div>
+      </div>
+    </div>
+
+    <div class="hair anim" style="--d:3;margin:auto 0 18px"></div>
+    <div class="anim" style="--d:4;font:300 16px/1.65 var(--body);max-width:80ch">
+      Phase Two isn't a one-off launch. It's a 39-unit release riding a wave that's already documented, already funded, and already looking for somewhere to land.</div>
+    <div class="src">Sources: Outlook Money — Luxury Second Homes / HNI-NRI Demand; India HNI population projections, industry reporting 2026</div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>03</span></div>
+</section>
+
+<!-- 4 · WHY KODAIKANAL -->
+<section class="slide">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">The location</div>
+    <h2 class="anim" style="--d:1;margin-top:12px;max-width:30ch">Not a prestige contest. A price tier Yelagiri isn't in.</h2>
+
+    <table class="cmp anim" style="--d:2">
+      <tr><th>Factor</th><th>Kodaikanal</th><th>Yelagiri</th></tr>
+      <tr><td>District</td><td>Dindigul</td><td>Vellore / Tirupattur</td></tr>
+      <tr><td>Altitude</td><td class="hi">2,225m / 7,300 ft</td><td>~1,067m / 3,500 ft</td></tr>
+      <tr><td>Land price</td><td class="hi">₹20–67L/plot to ₹1–5Cr villas</td><td>~₹917/sq ft average</td></tr>
+      <tr><td>Named luxury anchor</td><td class="hi">The Carlton, The Tamara Kodai</td><td>None found</td></tr>
+      <tr><td>HNI ownership legacy</td><td class="hi">Old-money Chennai/Coimbatore families, generational</td><td>Not established</td></tr>
+    </table>
+
+    <div class="disc anim" style="--d:3">
+      <div class="dl">Worth pre-empting</div>
+      <div class="dt">One luxury-villa blog rates <b>Coonoor</b> above Kodaikanal on exclusivity, citing seasonal crowding. The honest answer isn't disputing that — it's Elephantine's own <b>250-acre gated scale</b>, which insulates the property from exactly the town crowding that hurts smaller, unfenced Kodaikanal listings.</div>
+    </div>
+    <div class="src">Sources: RealtyPromoo, Hills &amp; Wills, Zac's Valley — Kodaikanal/Yelagiri property data; Lohono — Coonoor vs Kodaikanal comparison. Land price figures are developer/portal-reported, not an audited index.</div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>04</span></div>
+</section>
+
+<!-- 5 · COMPETITIVE LANDSCAPE -->
+<section class="slide dk">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">The category is already moving</div>
+    <h2 class="anim" style="--d:1;margin-top:12px;max-width:28ch">Three names already building exactly this.</h2>
+
+    <div class="anim blk" style="--d:2">
+      <div class="b">
+        <div class="bn">01</div>
+        <div class="bt">Carlton Wellness Group / Krillam</div>
+        <div class="bd">40 ultra-premium wellness villas inside the 133-villa Chaturvatika township, Ongole AP. Launched Sept 2025, from ₹3.33Cr. <b style="color:var(--goldL)">Actively marketing right now</b> — not a dormant launch.</div>
+      </div>
+      <div class="b">
+        <div class="bn">02</div>
+        <div class="bt">The Wellness Co. Retreat</div>
+        <div class="bd">Karma Lakelands, Gurugram — 55 villas and private coves across 270 acres. Diagnostics-led longevity positioning, pricing undisclosed.</div>
+      </div>
+      <div class="b">
+        <div class="bn">03</div>
+        <div class="bt">Meraki Samsara</div>
+        <div class="bd">Near Kolkata — 62 villas on 45 acres, 80% open space, ~₹12,000/sq ft. Tranquility/privacy positioning, same large-acreage HNI template.</div>
+      </div>
+    </div>
+
+    <div class="hair anim" style="--d:3;margin:auto 0 18px"></div>
+    <div class="anim" style="--d:4;font:300 15px/1.65 var(--body);max-width:78ch;color:rgba(243,239,230,.72)">
+      Branded residences in India grew 24% in 2024 — this isn't a category Elephantine would be creating alone. It's one it can move fastest in, starting now.</div>
+    <div class="src">Sources: Restaurant India, BW Travel, Hotelier India (Carlton/Krillam); MediaBrief (Wellness Co.); Outlook India, Purti Realty (Meraki Samsara). "India's first" style claims are company PR, not independently verified.</div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>05</span></div>
+</section>
+
+<!-- 6 · THE BUYER, AND WHO INFLUENCES THEM -->
+<section class="slide">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">Who we're actually talking to</div>
+    <h2 class="anim" style="--d:1;margin-top:12px;max-width:30ch">The principal, and the three people who gate access to them.</h2>
+
+    <div class="anim duo" style="--d:2;margin-top:26px">
+      <div class="panel">
+        <h3>The principal</h3>
+        <p>C-suite executives, managing directors, board members — primarily BFSI, extending to IT/SaaS leadership and conglomerate promoters. Already own or actively evaluate a second home. Moved by discretion and peer proof, not price.</p>
+      </div>
+      <div class="panel">
+        <h3>Who gates the decision</h3>
+        <p>Private bankers and relationship managers. Family offices. Auditors and wealth advisors. Executive assistants who control the calendar. For this buyer, the intermediary is often the actual first conversation — not the principal.</p>
+      </div>
+    </div>
+
+    <div class="hair anim" style="--d:3;margin:auto 0 18px"></div>
+    <div class="anim" style="--d:4;font:300 16px/1.65 var(--body);max-width:80ch">
+      Every channel decision after this slide follows from one fact: <span style="color:var(--gold)">this buyer is reached through their circle as often as directly.</span></div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>06</span></div>
+</section>
+
+<!-- 7 · THE ASSET NEVER SWITCHED ON -->
+<section class="slide dk">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">Where the property stands today</div>
+    <h2 class="anim" style="--d:1;margin-top:12px;max-width:26ch">The land is ready. The presence isn't.</h2>
+
+    <div class="anim blk four" style="--d:2">
+      <div class="b">
+        <div class="statv" style="font-size:34px">32</div>
+        <div class="statl">LinkedIn followers</div>
+        <div class="stats">Company page, as of Aug 2026</div>
+      </div>
+      <div class="b">
+        <div class="statv" style="font-size:34px">~2,800</div>
+        <div class="statl">Instagram followers</div>
+        <div class="stats">Under the parent brand, not Tales</div>
+      </div>
+      <div class="b">
+        <div class="statv" style="font-size:34px">0</div>
+        <div class="statl">Dedicated showreel</div>
+        <div class="stats">None found for Tales specifically</div>
+      </div>
+      <div class="b">
+        <div class="statv" style="font-size:22px;font-family:var(--body);font-weight:300">Generic</div>
+        <div class="statl">Website</div>
+        <div class="stats">Template build, no proof points shown</div>
+      </div>
+    </div>
+
+    <div class="hair anim" style="--d:3;margin:auto 0 18px"></div>
+    <div class="anim" style="--d:4;font:300 16px/1.65 var(--body);max-width:78ch;color:rgba(243,239,230,.8)">
+      This isn't a failure to fix. It's an asset that's never been switched on —
+      <span style="color:var(--goldL)">the strongest argument for why this mandate matters starting now, not after Phase Two is already live.</span></div>
+    <div class="ph anim" style="--d:5;margin-top:16px;max-width:640px">
+      <b>Pending</b><span>Full technical/SEO audit of elephantinetales.co.in — same provable, click-it-yourself format we've used for other clients.</span>
+    </div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>07</span></div>
+</section>
+
+<!-- 8 · THE POSITIONING LINE -->
+<section class="slide cover" style="background:#0B120D">
+  <div class="bg" style="background-image:url('hero3.jpg');opacity:.5"></div>
+  <div class="scrim"></div>
+  <div class="pad">
+    <div class="kick anim" style="--d:0">The one thing everything else has to agree with</div>
+    <div style="margin:auto 0">
+      <h1 class="anim" style="--d:1;font-size:52px;max-width:16ch">A private estate. Not a plotted development.</h1>
+      <div class="hair anim" style="--d:2;width:170px;margin:30px 0 24px"></div>
+      <div class="anim lst" style="--d:3;max-width:64ch">
+        <div class="li"><i>01</i><span>Lead with land and lifestyle — never the floor plan or the payment schedule.</span></div>
+        <div class="li"><i>02</i><span>Talk about yield like an investor talks about yield — real numbers, not a vague "high ROI" line.</span></div>
+        <div class="li"><i>03</i><span>No mass-market real estate language. No countdown timers, no volume CTAs.</span></div>
+        <div class="li"><i>04</i><span>Every proof point earns its place only once it's verifiable. This audience checks.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · THE DUAL-VALUE PITCH -->
+<section class="slide">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">Two reasons to buy, one asset</div>
+    <h2 class="anim" style="--d:1;margin-top:12px;max-width:26ch">A retreat when you want it. An income line when you don't.</h2>
+
+    <div class="anim duo" style="--d:2">
+      <div class="panel">
+        <h3>Private retreat</h3>
+        <p>250+ acres, gated, past Oddanchatram — equestrian, helipad, wellness centre, waterfall, trekking, stargazing. A place that works for the owner first.</p>
+      </div>
+      <div class="panel">
+        <h3>Managed rental yield</h3>
+        <p>Area nightly rates cited at ₹55,000–75,000. When the owner isn't using it, the asset keeps earning — the pitch most land-banking competitors can't make.</p>
+      </div>
+    </div>
+
+    <div class="ph anim" style="--d:3;margin-top:18px">
+      <b>Pending confirmation</b><span>The ₹55,000–75,000/night figure is client-supplied with no occupancy or yield data behind it yet. Needs real numbers before it appears in front of a prospect.</span>
+    </div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>09</span></div>
+</section>
+
+<!-- 10 · WHAT WE'D BUILD -->
+<section class="slide dk">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">The creative</div>
+    <h2 class="anim" style="--d:1;margin-top:12px;max-width:20ch">Three assets, one story.</h2>
+
+    <div class="anim blk" style="--d:2">
+      <div class="b">
+        <div class="bn">01</div>
+        <div class="bt">The showreel</div>
+        <div class="bd">One cinematic film — waterfall, stream, trekking terrain, equestrian and wellness spaces — shot like a resort brand, not a listing video. Cut into vertical native pieces for LinkedIn feed.</div>
+      </div>
+      <div class="b">
+        <div class="bn">02</div>
+        <div class="bt">The yield story</div>
+        <div class="bd">A short visual breakdown of retreat-or-rental economics. Most land-banking pitches only sell appreciation — this one sells cash yield too, once the numbers are real.</div>
+      </div>
+      <div class="b">
+        <div class="bn">03</div>
+        <div class="bt">Founder-voice content</div>
+        <div class="bd">Land ethics, the rainwater-harvesting story, the reasoning behind a 39-unit release. Outperforms product carousels for a C-suite reader, fastest way to build LinkedIn from near-zero.</div>
+      </div>
+    </div>
+
+    <div class="duo anim" style="--d:3;margin-top:30px">
+      <div class="imgcard" style="background-image:url('hero2.jpg')"><div class="lab">The land — actual site imagery</div></div>
+      <div class="imgcard" style="background-image:url('hero4.jpg')"><div class="lab">The retreat — actual site imagery</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>10</span></div>
+</section>
+
+<!-- 11 · CONTENT PILLARS -->
+<section class="slide">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">Social media management</div>
+    <h2 class="anim" style="--d:1;margin-top:12px;max-width:24ch">Four pillars, so the story never goes quiet.</h2>
+    <div class="lede anim" style="--d:2;margin-top:10px;max-width:74ch">A single showreel is a moment. A content system is a circle — the thing that keeps Elephantine Tales in view between the big pushes.</div>
+
+    <div class="anim blk four" style="--d:3;margin-top:30px">
+      <div class="b">
+        <div class="bn">Pillar 01</div>
+        <div class="bt" style="font-size:19px">Investment &amp; Yield</div>
+        <div class="bd">The ROI and rental-income story, told the way an investor would tell it.</div>
+      </div>
+      <div class="b">
+        <div class="bn">Pillar 02</div>
+        <div class="bt" style="font-size:19px">Lifestyle &amp; Retreat</div>
+        <div class="bd">The amenities, the land, the feeling — what owning this actually feels like.</div>
+      </div>
+      <div class="b">
+        <div class="bn">Pillar 03</div>
+        <div class="bt" style="font-size:19px">Ownership Circle</div>
+        <div class="bd">Buyer proof and referral culture — who else is already in, once documented.</div>
+      </div>
+      <div class="b">
+        <div class="bn">Pillar 04</div>
+        <div class="bt" style="font-size:19px">Land Ethics &amp; Vision</div>
+        <div class="bd">Sustainability, the rainwater story, founder thinking behind the release.</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>11</span></div>
+</section>
+
+<!-- 12 · THE CHANNEL MIX -->
+<section class="slide dk">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">Where the budget goes</div>
+    <h2 class="anim" style="--d:1;margin-top:12px;max-width:20ch">Three channels. None ruled out.</h2>
+
+    <div class="anim blk" style="--d:2">
+      <div class="b">
+        <div class="bn">LinkedIn</div>
+        <div class="bt">The primary channel</div>
+        <div class="bd">Sponsored Content + Message Ads by seniority and industry (BFSI, IT/SaaS). Founder-first organic posting before the page itself is worth paid spend. InMail campaigns aimed directly at the gatekeeper layer — auditors, family offices, wealth advisors — not just the principals.</div>
+      </div>
+      <div class="b">
+        <div class="bn">Google</div>
+        <div class="bt">Narrow, high-intent search</div>
+        <div class="bd">Tightly scoped branded and category terms — second-home investment, private land Kodaikanal. No broad match, no display sprawl.</div>
+      </div>
+      <div class="b">
+        <div class="bn">Meta</div>
+        <div class="bt">Not ruled out</div>
+        <div class="bd">Real option, not excluded by default. Strongest likely role: retargeting warm traffic, and reaching family-office/EA staff who may not be as LinkedIn-native as the principals they support.</div>
+      </div>
+    </div>
+    <div class="hair anim" style="--d:3;margin:auto 0 18px"></div>
+    <div class="anim" style="--d:4;font:300 15px/1.65 var(--body);max-width:78ch;color:rgba(243,239,230,.7)">
+      The split isn't decided today — it's decided with you, in the room. This slide is the menu, not the final allocation.</div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>12</span></div>
+</section>
+
+<!-- 13 · BEYOND PAID -->
+<section class="slide">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">What doesn't show up on an ads dashboard</div>
+    <h2 class="anim" style="--d:1;margin-top:12px;max-width:28ch">The channels that actually close this kind of buyer.</h2>
+
+    <div class="anim lst" style="--d:2;margin-top:22px;max-width:80ch">
+      <div class="li"><i>01</i><span>Private banking / wealth-manager referral<em>Given both known buyer profiles sit inside BFSI leadership, this may be the single highest-yield channel in the whole plan.</em></span></div>
+      <div class="li"><i>02</i><span>Premium publication placements<em>Forbes India, ET Wealth, Mint Premium, Condé Nast Traveller India, AD India — low volume by design, the point is context.</em></span></div>
+      <div class="li"><i>03</i><span>Owner referral mechanics<em>This buyer segment sells to itself — a formal structure among Phase 1 owners turns word-of-mouth into a repeatable channel.</em></span></div>
+      <div class="li"><i>04</i><span>Invite-only experiential events<em>Private site visits and small-group retreat weekends. The existing Trail Run / Milind Soman relationship is a soft-launch anchor worth building on.</em></span></div>
+      <div class="li"><i>05</i><span>PR<em>One well-placed business-press feature — the rainwater harvesting story, the yield angle — positioned as thought leadership, not advertorial.</em></span></div>
+    </div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>13</span></div>
+</section>
+
+<!-- 14 · THE FUNNEL -->
+<section class="slide dk">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">How we know it's working</div>
+    <h2 class="anim" style="--d:1;margin-top:12px;max-width:24ch">Thirty-nine units is a hand-count business.</h2>
+
+    <div class="anim" style="--d:2;margin-top:28px;display:flex;flex-direction:column;gap:0">
+      <div style="display:flex;gap:20px;padding:16px 0;border-top:1px solid var(--lineD)">
+        <div style="flex:0 0 90px;font:500 10px var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--goldL)">Top</div>
+        <div style="font:300 14px/1.5 var(--body);color:rgba(243,239,230,.8)">LinkedIn organic + sponsored reach into the CXO segment, plus PR placements. Goal is awareness inside a very specific circle, not volume.</div>
+      </div>
+      <div style="display:flex;gap:20px;padding:16px 0;border-top:1px solid var(--lineD)">
+        <div style="flex:0 0 90px;font:500 10px var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--goldL)">Middle</div>
+        <div style="font:300 14px/1.5 var(--body);color:rgba(243,239,230,.8)">A gated yield deck and private preview event invite — captures a self-selected qualified contact rather than a mass form-fill.</div>
+      </div>
+      <div style="display:flex;gap:20px;padding:16px 0;border-top:1px solid var(--lineD);border-bottom:1px solid var(--lineD)">
+        <div style="flex:0 0 90px;font:500 10px var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--goldL)">Bottom</div>
+        <div style="font:300 14px/1.5 var(--body);color:rgba(243,239,230,.8)">1:1 concierge follow-up — a call, a private site visit, closing through a wealth manager or direct relationship where one exists.</div>
+      </div>
+    </div>
+
+    <div class="hair anim" style="--d:3;margin:auto 0 18px"></div>
+    <div class="anim" style="--d:4;font:300 16px/1.65 var(--body);max-width:80ch">
+      What we measure: <span style="color:var(--goldL)">qualified conversations and site visits booked</span> — not impressions, not follower counts. At 39 units, the KPI framework should say that from day one.</div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>14</span></div>
+</section>
+
+<!-- 15 · PROOF OF CAPABILITY -->
+<section class="slide">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">What we've built for others</div>
+    <h2 class="anim" style="--d:1;margin-top:12px;max-width:26ch">Still choosing the right proof for this room.</h2>
+    <div class="lede anim" style="--d:2;margin-top:10px;max-width:76ch">Rather than overstate what we've shot before, here's what's genuinely on file — final selection pending a call from Akmal on which lands best with this buyer.</div>
+
+    <div class="anim blk" style="--d:3;margin-top:28px">
+      <div class="b">
+        <div class="bn">Candidate</div>
+        <div class="bt" style="font-size:19px">VERTX</div>
+        <div class="bd">UAE drone light-show client, premium/futuristic brand, full-stack digital buildout. Footage shown is the client's own, not something we shot.</div>
+      </div>
+      <div class="b">
+        <div class="bn">Candidate</div>
+        <div class="bt" style="font-size:19px">TNPPL</div>
+        <div class="bd">Scale and celebrity association (Vikram, Varalaxmi Sarathkumar, Keerthi Pandian) at a 12-team league level. No aerial/drone work on file.</div>
+      </div>
+      <div class="b">
+        <div class="bn">Candidate</div>
+        <div class="bt" style="font-size:19px">Da One Sports</div>
+        <div class="bd">Shikhar Dhawan brand association — a name this audience would recognize, if celebrity-adjacency is the right proof to lead with here.</div>
+      </div>
+    </div>
+    <div class="ph anim" style="--d:4;margin-top:20px">
+      <b>Pending</b><span>If Charles's video team has stronger cinematic/photography work not reflected here, swap it in before this goes in front of the client.</span>
+    </div>
+  </div>
+  <div class="foot"><span>Elephantine Tales</span><span>15</span></div>
+</section>
+
+<!-- 16 · NEXT STEPS -->
+<section class="slide dk">
+  <div class="pad">
+    <div class="kick anim" style="--d:0">Before we can put numbers on any of this</div>
+    <div style="margin:auto 0">
+      <h2 class="anim" style="--d:1;font-size:42px;max-width:22ch">Eight things, then we come back with the plan.</h2>
+
+      <div class="anim" style="--d:2;display:grid;grid-template-columns:repeat(2,1fr);gap:13px 40px;margin-top:34px;max-width:900px">
+        <div style="display:flex;gap:13px;align-items:baseline"><span class="num">01</span>
+          <span style="font:300 13.5px var(--body);color:var(--stone)">Confirm the Phase 2 price grid — 4.5 cents/₹94L vs. the public 21 cents/₹94L</span></div>
+        <div style="display:flex;gap:13px;align-items:baseline"><span class="num">02</span>
+          <span style="font:300 13.5px var(--body);color:var(--stone)">Documentation on the IDFC/ICICI buyer profiles, even anonymized</span></div>
+        <div style="display:flex;gap:13px;align-items:baseline"><span class="num">03</span>
+          <span style="font:300 13.5px var(--body);color:var(--stone)">Real occupancy/rate data behind the ₹55–75K/night figure</span></div>
+        <div style="display:flex;gap:13px;align-items:baseline"><span class="num">04</span>
+          <span style="font:300 13.5px var(--body);color:var(--stone)">Confirm "amohi theatre" — spelling, built or planned</span></div>
+        <div style="display:flex;gap:13px;align-items:baseline"><span class="num">05</span>
+          <span style="font:300 13.5px var(--body);color:var(--stone)">Logo, brand assets, and any existing photography or video</span></div>
+        <div style="display:flex;gap:13px;align-items:baseline"><span class="num">06</span>
+          <span style="font:300 13.5px var(--body);color:var(--stone)">What the current vendor ("Realatte") owns today — site only, or leads/CRM too</span></div>
+        <div style="display:flex;gap:13px;align-items:baseline"><span class="num">07</span>
+          <span style="font:300 13.5px var(--body);color:var(--stone)">Confirm the decision-maker — Goudhaman or Balagangatharan</span></div>
+        <div style="display:flex;gap:13px;align-items:baseline"><span class="num">08</span>
+          <span style="font:300 13.5px var(--body);color:var(--stone)">Appetite for a referral program with existing Phase 1 owners</span></div>
+      </div>
+    </div>
+    <div class="anim" style="--d:4;display:flex;justify-content:space-between;align-items:flex-end;gap:40px">
+      <div style="font:300 11px var(--body);letter-spacing:.16em;text-transform:uppercase;color:rgba(243,239,230,.5);line-height:2.2">
+        Akmal Rahman · EyeLevel Growth Studio<br>
+        <span style="color:var(--goldL)">+91 63792 33422 &nbsp;·&nbsp; akmal@eyelevelstudio.in</span></div>
+    </div>
+  </div>
+</section>
+
+</template>
+
+<script>
+const stage=document.getElementById('stage'), tpl=document.getElementById('slides');
+const sections=[...tpl.content.querySelectorAll('section')];
+const N=sections.length;
+const cells=sections.map((s,i)=>{
+  const c=document.createElement('div'); c.className='cell'; c.appendChild(s.cloneNode(true));
+  stage.appendChild(c);
+  c.addEventListener('click',()=>{if(document.body.classList.contains('ov')){go(i);ov(false);}});
+  return c;
+});
+let cur=0;
+function go(i){
+  cur=Math.max(0,Math.min(N-1,i));
+  cells.forEach((c,k)=>c.classList.toggle('active',k===cur));
+  document.getElementById('progress').style.width=((cur+1)/N*100)+'%';
+  document.getElementById('counter').textContent=(cur+1)+' / '+N;
+  location.hash=cur+1;
+}
+const next=()=>go(cur+1), prev=()=>go(cur-1);
+function ov(f){const on=f!==undefined?f:!document.body.classList.contains('ov');document.body.classList.toggle('ov',on);}
+function fit(){document.documentElement.style.setProperty('--scale',
+  Math.min(window.innerWidth/1320,window.innerHeight/770).toFixed(4));}
+window.addEventListener('resize',fit);fit();
+
+document.addEventListener('keydown',e=>{
+  if(['ArrowRight',' ','PageDown'].includes(e.key)){e.preventDefault();next();}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev();}
+  else if(e.key==='Home')go(0); else if(e.key==='End')go(N-1);
+  else if(e.key==='Escape'||e.key==='o')ov();
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+});
+bPrev.onclick=prev;bNext.onclick=next;bGrid.onclick=()=>ov();
+bFull.onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();};
+document.getElementById('counter').onclick=()=>ov();
+let tx=null;
+document.addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
+document.addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;
+  if(Math.abs(d)>60)d<0?next():prev();tx=null;},{passive:true});
+
+go(location.hash?parseInt(location.hash.slice(1))-1||0:0);
+</script>
+</body>
+</html>
