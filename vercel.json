@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/Elephantine_Tales_Pitch_Deck.html" }
+  ]
+}
